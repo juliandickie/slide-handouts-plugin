@@ -18,7 +18,7 @@ A Claude Code plugin. The `handouts` skill runs one script through uv and reads 
   - `cli.py` - subcommands, JSON output and output names.
 - `guide/export-your-slides.md` and `assets/guide/` - the end-user export guide and its screenshots.
 - `tools/build_gallery.py` and `assets/examples/` - the README gallery and the script that makes it.
-- `tests/` - one test file per module, plus the docs, skill, entry and text rules tests. `tests/make_fixtures.py` makes the made-up deck and every synthetic PDF. `tests/fixtures/real/` holds real Keynote and PowerPoint exports of the made-up deck, described in its README.
+- `tests/` - one test file per module, plus the docs, skill, entry, text rules and real exports tests. `tests/make_fixtures.py` makes the made-up deck and every synthetic PDF. `tests/fixtures/real/` holds real Keynote and PowerPoint exports of the made-up deck, described in its README.
 
 ## Run the tests
 
