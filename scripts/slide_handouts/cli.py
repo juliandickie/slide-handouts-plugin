@@ -83,8 +83,8 @@ def _free(path: Path) -> Path:
 
 def output_path(source: Path, opts: LayoutOptions, layout_name: str | None, out: Path | None) -> Path:
     stem = safe_name(Path(source).stem) or "slides"
-    if layout_name:
-        name = f"{stem}_{safe_name(layout_name)}.pdf"
+    if layout := safe_name(layout_name or ""):
+        name = f"{stem}_{layout}.pdf"
     else:
         size = opts.size if isinstance(opts.size, str) else f"{opts.size:.0f}mm"
         name = f"{stem}_{opts.per_page}-per-page_{opts.orientation}_{opts.style}-{opts.notes}_{size}.pdf"

@@ -30,6 +30,11 @@ def test_output_name_drive_safe(tmp_path):
     assert set(p.name) <= ALLOWED and p.name == "Q and A Week 2_3-per-page_portrait_lines-beside_larger.pdf"
 
 
+def test_a_layout_name_with_no_usable_letters_falls_back_to_the_options(tmp_path):
+    p = output_path(tmp_path / "talk.pdf", resolve(FULL, None, tmp_path / "l.json"), "***", None)
+    assert p.name == "talk_3-per-page_portrait_lines-beside_larger.pdf"
+
+
 def test_output_never_overwrites(tmp_path):
     o = resolve(FULL, None, tmp_path / "l.json")
     first = output_path(tmp_path / "talk.pdf", o, "mine", None)
