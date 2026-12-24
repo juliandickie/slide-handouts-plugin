@@ -127,9 +127,11 @@ def cmd_convert(args) -> dict:
 
 def cmd_build(args) -> dict:
     src = Path(args.src)
-    opts = resolve(_typed(args), args.layout_name, layouts.STORE)
+    typed = _typed(args)
+    opts = resolve(typed, args.layout_name, layouts.STORE)
+    name = None if typed else args.layout_name  # with options typed beside it, it is no longer that layout
     origin = Path(args.deck) if args.deck else src
-    out = output_path(origin, opts, args.layout_name, Path(args.out) if args.out else None)
+    out = output_path(origin, opts, name, Path(args.out) if args.out else None)
     if not os.access(out.parent, os.W_OK):
         raise RefusedError(f"Could not write to {out.parent}. Name another place with --out.")
     det = _detect(args, src)

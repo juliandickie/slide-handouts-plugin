@@ -74,6 +74,15 @@ def test_build_end_to_end(tmp_path, capsys, monkeypatch):
     assert code == 0 and out["ok"] and out["pages"] == 3 and Path(out["file"]).parent == tmp_path
 
 
+def test_a_changed_layout_is_not_named_after_the_saved_one(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(layouts, "STORE", tmp_path / "l.json")
+    src = handout_pdf(tmp_path / "h.pdf")
+    _, plain = run(capsys, "build", src, "--layout-name", "example 6")
+    _, changed = run(capsys, "build", src, "--layout-name", "example 6", "--style", "lines")
+    assert Path(plain["file"]).name == "h_example 6.pdf"
+    assert "example 6" not in Path(changed["file"]).name and "_lines-" in Path(changed["file"]).name
+
+
 def test_deck_flag_names_and_places_the_output(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(layouts, "STORE", tmp_path / "l.json")
     (tmp_path / "tmp").mkdir()
