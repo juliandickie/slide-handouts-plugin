@@ -93,7 +93,7 @@ def _landing(src: Path) -> Path:
     """A name beside the deck that cannot be an existing file. Sandboxed PowerPoint and Keynote can write
     where the deck already is, but not to the system temp folder."""
     while True:
-        path = src.with_name(f"{src.stem} (slide-handouts conversion {secrets.token_hex(3)}).pdf")
+        path = src.with_name(f"{src.stem[:50]} (slide-handouts conversion {secrets.token_hex(3)}).pdf")
         if not path.exists():
             return path
 

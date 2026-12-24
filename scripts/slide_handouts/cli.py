@@ -76,13 +76,19 @@ def safe_name(text: str) -> str:
     return re.sub(r" +", " ", text).strip(" .")
 
 
+def _fit(text: str, limit: int) -> str:
+    """The start of a name that takes at most this many bytes. Most disks allow 255 for a whole file name."""
+    return text.encode()[:limit].decode(errors="ignore").rstrip(" .")
+
+
 def output_path(source: Path, opts: LayoutOptions, layout_name: str | None, out: Path | None) -> Path:
     stem = safe_name(Path(source).stem) or "slides"
     if layout := safe_name(layout_name or ""):
-        name = f"{stem}_{layout}.pdf"
+        tail = _fit(layout, 100)
     else:
         size = opts.size if isinstance(opts.size, str) else f"{opts.size:.0f}mm"
-        name = f"{stem}_{opts.per_page}-per-page_{opts.orientation}_{opts.style}-{opts.notes}_{size}.pdf"
+        tail = f"{opts.per_page}-per-page_{opts.orientation}_{opts.style}-{opts.notes}_{size}"
+    name = f"{_fit(stem, 230 - len(tail.encode()))}_{tail}.pdf"  # leaves room for _v2 here and -page-12.png in preview
     if out is None:
         target = Path(source).parent / name
     elif Path(out).is_dir():

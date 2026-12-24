@@ -55,6 +55,17 @@ def test_output_never_overwrites(tmp_path):
     assert (first.name, second.name) == ("talk_mine.pdf", "talk_mine_v2.pdf")
 
 
+@pytest.mark.parametrize("letter", ["a", chr(0x8B1B)])  # one byte, and three bytes: the limit is 255 bytes on most disks
+def test_a_very_long_source_name_still_builds(tmp_path, capsys, letter):
+    src = handout_pdf(tmp_path / "h.pdf").rename(tmp_path / (letter * (245 // len(letter.encode())) + ".pdf"))
+    for _ in range(2):  # the second one also needs room for _v2
+        code, out = run(capsys, "build", src, *FULL)
+        assert code == 0, out
+    assert Path(out["file"]).name.endswith("_3-per-page_portrait_lines-beside_larger_v2.pdf")
+    assert run(capsys, "preview", src, "--pages", "1,last")[0] == 0
+    assert run(capsys, "preview", out["file"])[0] == 0
+
+
 def test_out_folder_gets_default_name(tmp_path):
     (tmp_path / "elsewhere").mkdir()
     p = output_path(tmp_path / "talk.pdf", resolve(FULL, None, tmp_path / "l.json"), "mine", tmp_path / "elsewhere")

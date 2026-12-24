@@ -38,7 +38,7 @@ def render_pages(pdf: Path, pages: list, out_dir: Path | None = None, mark: Dete
                 text = str(slide.number)
                 width = pymupdf.get_text_length(text, fontname="helv", fontsize=24)
                 page.insert_text((centre.x - width / 2, centre.y + 8.5), text, fontsize=24, fontname="helv", color=MARK)
-        path = free_path(out_dir / f"{pdf.stem}-page-{number}.png")
+        path = free_path(out_dir / f"{pdf.stem[:200]}-page-{number}.png")
         page.get_pixmap(dpi=dpi).save(str(path))
         images.append(path)
     return images

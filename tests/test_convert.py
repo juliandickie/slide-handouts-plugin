@@ -101,6 +101,15 @@ def test_saved_beside_the_deck_then_moved_away(tmp_path, monkeypatch):
     assert (tmp_path / "talk.pdf").read_bytes() == b"keep me"
 
 
+def test_a_very_long_deck_name_converts(tmp_path, monkeypatch):
+    monkeypatch.setattr(convert_module, "find_converters", lambda: ["PowerPoint"])
+    monkeypatch.setattr(convert_module, "_run", _fake_app(b"%PDF-1.4 converted"))
+    deck = tmp_path / ("a" * 245 + ".pptx")
+    deck.write_bytes(b"x")
+    pdf, _ = convert(deck)
+    assert pdf.read_bytes() == b"%PDF-1.4 converted" and [p.name for p in tmp_path.iterdir()] == [deck.name]
+
+
 def test_a_timeout_leaves_nothing_beside_the_deck(tmp_path, monkeypatch):
     monkeypatch.setattr(convert_module, "find_converters", lambda: ["Keynote"])
     monkeypatch.setattr(convert_module, "_run", _fake_app(b"partial", timeout=True))
