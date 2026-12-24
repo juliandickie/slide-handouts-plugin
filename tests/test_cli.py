@@ -134,6 +134,27 @@ def test_a_missing_file_is_called_missing(tmp_path, capsys, command):
     assert code == 1 and out["error"] == "gone.pdf was not found."
 
 
+def _cut(path: Path, share: float) -> Path:
+    data = path.read_bytes()
+    path.write_bytes(data[:int(len(data) * share)])
+    return path
+
+
+def test_a_repaired_pdf_builds_with_a_note(tmp_path, capsys):
+    # Half of this deck is gone, and PyMuPDF fills the missing slides with blank pages.
+    code, out = run(capsys, "build", _cut(deck_pdf(tmp_path / "d.pdf", n=12), 0.5), *FULL)
+    assert code == 0 and any("is damaged" in note for note in out["notes"])
+
+
+def test_a_refused_damaged_pdf_is_called_damaged(tmp_path, capsys):
+    code, out = run(capsys, "detect", _cut(handout_pdf(tmp_path / "h.pdf", n=12), 0.3))
+    assert code == 1 and "h.pdf is damaged" in out["error"] and "mixed page sizes" not in out["error"]
+
+
+def test_a_healthy_pdf_has_no_damage_note(tmp_path, capsys):
+    assert not any("damaged" in note for note in run(capsys, "detect", deck_pdf(tmp_path / "d.pdf"))[1]["notes"])
+
+
 def test_bad_option_is_json_too(tmp_path, capsys):
     code, out = run(capsys, "build", handout_pdf(tmp_path / "h.pdf"), *FULL, "--spacing", "40")
     assert code == 1 and "4 to 12" in out["error"]

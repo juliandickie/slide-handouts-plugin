@@ -122,7 +122,16 @@ def _typed(args: argparse.Namespace) -> list:
 
 
 def _detect(args, src: Path):
-    det = detect(open_pdf(src), args.order, args.one_per_page)
+    doc = open_pdf(src)
+    try:
+        det = detect(doc, args.order, args.one_per_page)
+    except RefusedError:
+        if doc.is_repaired:  # the cut is the reason, not the odd pages it left behind
+            raise RefusedError(f"{src.name} is damaged, perhaps because a download or copy stopped early. Export or copy it again.") from None
+        raise
+    if doc.is_repaired:
+        det.notes.append(f"{src.name} is damaged and was repaired as it was opened, so some slides may be blank or wrong. "
+                         "Check every page, or export it again.")
     return apply_deck(det, Path(args.deck)) if args.deck else det
 
 
