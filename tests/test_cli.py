@@ -77,6 +77,12 @@ def test_refusal_is_json_with_exit_1(tmp_path, capsys):
     assert code == 1 and out["ok"] is False and "--one-per-page" in out["error"]
 
 
+@pytest.mark.parametrize("command", ["detect", "build", "preview"])
+def test_a_missing_file_is_called_missing(tmp_path, capsys, command):
+    code, out = run(capsys, command, tmp_path / "gone.pdf", *(FULL if command == "build" else []))
+    assert code == 1 and out["error"] == "gone.pdf was not found."
+
+
 def test_bad_option_is_json_too(tmp_path, capsys):
     code, out = run(capsys, "build", handout_pdf(tmp_path / "h.pdf"), *FULL, "--spacing", "40")
     assert code == 1 and "4 to 12" in out["error"]
