@@ -124,7 +124,8 @@ def build_handout(src: pymupdf.Document, det: Detection, opts: LayoutOptions, ou
     doc.close()
     problems = verify_output(Path(out), labels, opts.per_page, box)
     if problems:
-        raise RuntimeError(f"The finished handout {Path(out).name} failed its check: " + "; ".join(problems))
+        Path(out).unlink()  # this run wrote it, and a wrong handout must not sit beside the slides under a normal name
+        raise RuntimeError(f"The finished handout {Path(out).name} failed its check, so it was removed: " + "; ".join(problems))
     return BuildResult(pages, layout.slide_width_mm, layout.warnings, low_res)
 
 
