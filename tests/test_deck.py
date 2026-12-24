@@ -15,6 +15,12 @@ def test_reads_hidden_flags_in_slide_list_order(tmp_path):
     assert read_hidden(p) == [False, False, True]   # slide3.xml, slide1.xml, slide2.xml
 
 
+def test_show_false_is_hidden_too(tmp_path):
+    # The file format allows "0" or "false" for a hidden slide. PowerPoint writes "0", other apps may not.
+    p = pptx_stub(tmp_path / "d.pptx", hidden=[False, True, False], hidden_flag="false")
+    assert read_hidden(p) == [False, True, False]
+
+
 def test_visible_count_uses_deck_numbers():
     labels, src, skipped, notes = deck_labels(11, HIDDEN, "talk.pptx")
     assert labels == [1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13] and src == "deck file" and skipped == [5, 9]

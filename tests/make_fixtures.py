@@ -152,7 +152,7 @@ def scanned_handout_pdf(path: Path, size: tuple[float, float] = A4) -> Path:
     return Path(path)
 
 
-def pptx_stub(path: Path, hidden: list, order: list | None = None) -> Path:
+def pptx_stub(path: Path, hidden: list, order: list | None = None, hidden_flag: str = "0") -> Path:
     """A .pptx holding only the parts the hidden-slide reader opens. hidden[k-1] is slide k's flag."""
     import zipfile
     p = "http://schemas.openxmlformats.org/presentationml/2006/main"
@@ -165,7 +165,7 @@ def pptx_stub(path: Path, hidden: list, order: list | None = None) -> Path:
         z.writestr("ppt/_rels/presentation.xml.rels",
                    f'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{rels}</Relationships>')
         for k, flag in enumerate(hidden, 1):
-            show = ' show="0"' if flag else ""
+            show = f' show="{hidden_flag}"' if flag else ""
             z.writestr(f"ppt/slides/slide{k}.xml", f'<p:sld xmlns:p="{p}"{show}/>')
     return Path(path)
 
