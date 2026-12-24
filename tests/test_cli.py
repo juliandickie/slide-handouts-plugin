@@ -30,6 +30,14 @@ def test_output_name_drive_safe(tmp_path):
     assert set(p.name) <= ALLOWED and p.name == "Q and A Week 2_3-per-page_portrait_lines-beside_larger.pdf"
 
 
+def test_a_dash_in_the_source_name_becomes_a_hyphen(tmp_path, capsys):
+    # Dropping an en dash turned "2019-2020" into "20192020", and the PDF title kept the dash itself.
+    src = handout_pdf(tmp_path / f"Term 2019{chr(0x2013)}2020 {chr(0x201C)}intro{chr(0x201D)}.pdf")
+    code, out = run(capsys, "build", src, *FULL)
+    assert code == 0 and Path(out["file"]).name.startswith("Term 2019-2020 intro_")
+    assert pymupdf.open(out["file"]).metadata["title"] == "Term 2019-2020 intro - Slides and Notes"
+
+
 def test_a_layout_name_with_no_usable_letters_falls_back_to_the_options(tmp_path):
     p = output_path(tmp_path / "talk.pdf", resolve(FULL, None, tmp_path / "l.json"), "***", None)
     assert p.name == "talk_3-per-page_portrait_lines-beside_larger.pdf"

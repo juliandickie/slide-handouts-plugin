@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import traceback
+import unicodedata
 from pathlib import Path
 
 from . import layouts
@@ -16,6 +17,7 @@ from .layouts import LayoutError, add_layout_arguments, list_layouts, resolve, s
 from .preview import render_pages
 from .render import build_handout
 
+DASHES = f"[/\\\\{chr(0x2013)}{chr(0x2014)}]"  # slashes and long dashes become hyphens in a name
 LAYOUT_KEYS = ("paper", "orientation", "per_page", "notes", "style", "spacing", "size")
 
 
@@ -68,7 +70,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def safe_name(text: str) -> str:
     """Letters, digits, spaces, hyphens, underscores, parentheses, full stops and commas only."""
-    text = text.replace("&", " and ").replace("/", "-").replace("\\", "-")
+    text = unicodedata.normalize("NFKC", text)  # a ligature becomes its letters, an accent joins its letter
+    text = re.sub(DASHES, "-", text.replace("&", " and "))
     text = "".join(c for c in text if c.isalnum() or c in " -_().,")
     return re.sub(r" +", " ", text).strip(" .")
 
@@ -130,7 +133,7 @@ def cmd_build(args) -> dict:
     if not os.access(out.parent, os.W_OK):
         raise RefusedError(f"Could not write to {out.parent}. Name another place with --out.")
     det = _detect(args, src)
-    result = build_handout(open_pdf(src), det, opts, out, f"{origin.stem} - Slides and Notes")
+    result = build_handout(open_pdf(src), det, opts, out, f"{safe_name(origin.stem) or 'Slides'} - Slides and Notes")
     return {"file": str(out), "pages": result.pages, "slide_width_mm": round(result.slide_width_mm, 1),
             "layout": describe(opts), "warnings": result.warnings, "low_res_slides": result.low_res, "notes": det.notes}
 
