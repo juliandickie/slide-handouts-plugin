@@ -57,6 +57,16 @@ def test_only_slide_app_files_are_converted(tmp_path, monkeypatch, name):
         convert(tmp_path / name)
 
 
+def test_finds_an_app_in_the_home_applications_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(convert_module.sys, "platform", "darwin")
+    monkeypatch.setattr(convert_module, "MAC_APPS", {"PowerPoint": tmp_path / "none" / "Microsoft PowerPoint.app",
+                                                     "Keynote": tmp_path / "none" / "Keynote.app"})
+    monkeypatch.setattr(convert_module.Path, "home", lambda: tmp_path)
+    assert find_converters() == []
+    (tmp_path / "Applications" / "Keynote.app").mkdir(parents=True)
+    assert find_converters() == ["Keynote"]
+
+
 def test_no_converter_says_how_to_export(monkeypatch, tmp_path):
     monkeypatch.setattr(convert_module, "find_converters", lambda: [])
     deck = tmp_path / "talk.pptx"

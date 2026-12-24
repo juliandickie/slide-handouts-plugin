@@ -56,7 +56,8 @@ $deck.Close()
 
 def find_converters() -> list:
     if sys.platform == "darwin":
-        return [name for name, path in MAC_APPS.items() if path.exists()]
+        return [name for name, path in MAC_APPS.items()
+                if path.exists() or (Path.home() / "Applications" / path.name).exists()]
     if sys.platform == "win32":
         import winreg
         try:
