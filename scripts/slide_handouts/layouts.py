@@ -124,17 +124,20 @@ def _write(store: Path, data: dict) -> None:
     os.replace(tmp, store)
 
 
-def save_layout(name: str, argv: list[str], usual: bool, store: Path = STORE) -> None:
+def save_layout(name: str, argv: list[str], usual: bool, store: Path = STORE) -> list[str] | None:
+    """Save a layout and return the options it replaced, or None when the name was new."""
     if not name.strip():
         raise LayoutError("A saved layout needs a name.")
     if name in _gallery():
         raise LayoutError(f"'{name}' is a gallery example and cannot be saved over. Choose another name.")
     complete = to_argv(resolve(argv, None, store))  # refuses an incomplete or invalid layout before writing
     data = load_store(store)                         # refuses a damaged file, so it is never overwritten
+    replaced = data["layouts"].get(name)
     data["layouts"][name] = complete
     if usual:
         data["usual"] = name
     _write(store, data)
+    return replaced
 
 
 def delete_layout(name: str, store: Path = STORE) -> None:

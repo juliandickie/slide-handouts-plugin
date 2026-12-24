@@ -18,6 +18,10 @@ FULL = ["--paper", "a4", "--orientation", "portrait", "--per-page", "3", "--note
         "--style", "lines", "--size", "larger"]
 
 
+def options_of(argv):
+    return layouts.to_argv(resolve(argv, None))
+
+
 def run(capsys, *argv):
     code = main([str(a) for a in argv])
     return code, json.loads(capsys.readouterr().out)
@@ -119,6 +123,14 @@ def test_layouts_list_includes_the_gallery(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(layouts, "STORE", tmp_path / "l.json")
     code, out = run(capsys, "layouts", "list")
     assert code == 0 and any(entry["name"] == "example 6" and entry["gallery"] for entry in out["layouts"])
+
+
+def test_saving_over_a_layout_reports_the_one_it_replaced(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(layouts, "STORE", tmp_path / "l.json")
+    _, first = run(capsys, "layouts", "save", "mine", *FULL)
+    _, second = run(capsys, "layouts", "save", "mine", *FULL, "--spacing", "6")
+    assert first["replaced"] is None
+    assert second["replaced"] == options_of(FULL)
 
 
 def test_preview_renders_first_and_last_and_marks_order(tmp_path):

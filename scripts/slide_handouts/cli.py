@@ -144,8 +144,8 @@ def cmd_layouts(args) -> dict:
     if args.action == "list":
         return list_layouts(layouts.STORE)
     if args.action == "save":
-        save_layout(args.name, _typed(args), args.usual, layouts.STORE)
-        return {"saved": args.name, "usual": args.usual}
+        replaced = save_layout(args.name, _typed(args), args.usual, layouts.STORE)
+        return {"saved": args.name, "usual": args.usual, "replaced": replaced}
     delete_layout(args.name, layouts.STORE)
     return {"deleted": args.name}
 
