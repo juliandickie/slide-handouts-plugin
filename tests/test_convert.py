@@ -98,6 +98,15 @@ def test_windows_script_goes_in_the_private_work_folder(tmp_path, monkeypatch):
     assert script.parent == work and not any(p.suffix == ".ps1" for p in decks.iterdir())
 
 
+def test_windows_script_quits_only_a_powerpoint_it_started():
+    # PowerPoint runs as one process, so Quit would also close the decks a person has open.
+    lines = [line.strip() for line in convert_module.WINDOWS_SCRIPT.splitlines()]
+    seen = next(i for i, line in enumerate(lines) if line.startswith("$wasRunning = "))
+    started = next(i for i, line in enumerate(lines) if "New-Object -ComObject PowerPoint.Application" in line)
+    assert seen < started and [line for line in lines if "Quit()" in line] == ["if (-not $wasRunning) { $app.Quit() }"]
+    assert lines.index("} finally {") < lines.index("if (-not $wasRunning) { $app.Quit() }")
+
+
 def _fake_app(writes: bytes | None, timeout: bool = False):
     def run(app, src, landing, work):
         if writes is not None:

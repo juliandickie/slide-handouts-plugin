@@ -47,10 +47,16 @@ end run""",
 end run""",
 }
 WINDOWS_SCRIPT = """param([string]$Src, [string]$Out)
+$ErrorActionPreference = "Stop"
+$wasRunning = [bool](Get-Process POWERPNT -ErrorAction SilentlyContinue)
 $app = New-Object -ComObject PowerPoint.Application
-$deck = $app.Presentations.Open($Src, $true, $false, $false)
-$deck.SaveAs($Out, 32)
-$deck.Close()
+try {
+	$deck = $app.Presentations.Open($Src, $true, $false, $false)
+	$deck.SaveAs($Out, 32)
+	$deck.Close()
+} finally {
+	if (-not $wasRunning) { $app.Quit() }
+}
 """
 
 
