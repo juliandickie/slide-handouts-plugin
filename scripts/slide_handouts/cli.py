@@ -15,7 +15,7 @@ from .detect import RefusedError, detect, open_pdf, shape_name
 from .geometry import LayoutOptions, describe
 from .layouts import LayoutError, add_layout_arguments, list_layouts, resolve, save_layout, delete_layout
 from .preview import render_pages
-from .render import build_handout
+from .render import build_handout, free_path
 
 DASHES = f"[/\\\\{chr(0x2013)}{chr(0x2014)}]"  # slashes and long dashes become hyphens in a name
 LAYOUT_KEYS = ("paper", "orientation", "per_page", "notes", "style", "spacing", "size")
@@ -76,14 +76,6 @@ def safe_name(text: str) -> str:
     return re.sub(r" +", " ", text).strip(" .")
 
 
-def _free(path: Path) -> Path:
-    candidate, n = path, 2
-    while candidate.exists():
-        candidate = path.with_name(f"{path.stem}_v{n}{path.suffix}")
-        n += 1
-    return candidate
-
-
 def output_path(source: Path, opts: LayoutOptions, layout_name: str | None, out: Path | None) -> Path:
     stem = safe_name(Path(source).stem) or "slides"
     if layout := safe_name(layout_name or ""):
@@ -97,7 +89,7 @@ def output_path(source: Path, opts: LayoutOptions, layout_name: str | None, out:
         target = Path(out) / name
     else:
         target = Path(out)
-    return _free(target)
+    return free_path(target)
 
 
 def _checked_out(text: str) -> Path:

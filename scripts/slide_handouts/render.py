@@ -26,6 +26,15 @@ class BuildResult:
     low_res: list
 
 
+def free_path(path: Path) -> Path:
+    """This path, or the first _v2, _v3 and so on that no file has yet."""
+    candidate, n = path, 2
+    while candidate.exists():
+        candidate = path.with_name(f"{path.stem}_v{n}{path.suffix}")
+        n += 1
+    return candidate
+
+
 def _label(page: pymupdf.Page, slide: pymupdf.Rect, number: int) -> None:
     text = f"Slide {number}"
     width = pymupdf.get_text_length(text, fontname="helv", fontsize=7.5)

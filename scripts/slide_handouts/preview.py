@@ -1,10 +1,12 @@
 """Render pages as PNG images for Claude to look at, optionally with the slide order marked."""
+import os
 import tempfile
 from pathlib import Path
 
 import pymupdf
 
 from .detect import Detection, RefusedError, open_pdf
+from .render import free_path
 
 MARK = (0.8, 0.1, 0.1)
 
@@ -13,7 +15,12 @@ def render_pages(pdf: Path, pages: list, out_dir: Path | None = None, mark: Dete
     pdf = Path(pdf)
     doc = open_pdf(pdf)
     out_dir = Path(out_dir) if out_dir else Path(tempfile.mkdtemp(prefix="slide-handouts-"))
-    out_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass  # reported below, with the folder it could not make
+    if not os.access(out_dir, os.W_OK):
+        raise RefusedError(f"Could not write to {out_dir}. Name another folder with --out-dir.")
     images = []
     for token in pages:
         token = str(token).strip()
@@ -31,7 +38,7 @@ def render_pages(pdf: Path, pages: list, out_dir: Path | None = None, mark: Dete
                 text = str(slide.number)
                 width = pymupdf.get_text_length(text, fontname="helv", fontsize=24)
                 page.insert_text((centre.x - width / 2, centre.y + 8.5), text, fontsize=24, fontname="helv", color=MARK)
-        path = out_dir / f"{pdf.stem}-page-{number}.png"
+        path = free_path(out_dir / f"{pdf.stem}-page-{number}.png")
         page.get_pixmap(dpi=dpi).save(str(path))
         images.append(path)
     return images

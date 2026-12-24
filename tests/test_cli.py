@@ -153,6 +153,29 @@ def test_preview_renders_first_and_last_and_marks_order(tmp_path):
     assert len(imgs) == 2 and all(p.exists() and p.suffix == ".png" for p in imgs)
 
 
+def test_preview_never_replaces_an_image(tmp_path):
+    src = handout_pdf(tmp_path / "h.pdf")
+    (tmp_path / "h-page-1.png").write_bytes(b"mine")
+    images = render_pages(src, ["1"], tmp_path)
+    assert (tmp_path / "h-page-1.png").read_bytes() == b"mine" and [p.name for p in images] == ["h-page-1_v2.png"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="chmod does not lock a folder on Windows")
+@pytest.mark.parametrize("inside", ["", "new"])
+def test_preview_into_a_locked_folder_says_so(tmp_path, capsys, inside):
+    src = handout_pdf(tmp_path / "h.pdf")
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    locked.chmod(0o500)
+    try:
+        code = main(["preview", str(src), "--out-dir", str(locked / inside)])
+    finally:
+        locked.chmod(0o700)
+    captured = capsys.readouterr()
+    assert code == 1 and captured.err == ""
+    assert json.loads(captured.out)["error"].startswith("Could not write to ") and "--out-dir" in captured.out
+
+
 @pytest.mark.parametrize("command", ["build", "save"])
 def test_typeable_box_on_both_sides_is_refused_plainly(tmp_path, capsys, monkeypatch, command):
     # Final review I4: layouts save accepted it, and build failed with "Something went wrong" and a traceback.
