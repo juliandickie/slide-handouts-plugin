@@ -7,6 +7,8 @@ from pathlib import Path
 # -I leaves the script's folder off sys.path; this folder is the plugin's own, never the user's.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import pymupdf  # noqa: E402
 from slide_handouts.cli import main  # noqa: E402
 
+pymupdf.set_messages(stream=sys.stderr)  # its error lines go to stdout by default, which holds only our JSON
 raise SystemExit(main())
