@@ -48,6 +48,15 @@ def test_sweep_removes_only_old_folders(tmp_path, monkeypatch):
     assert not old.exists() and new.exists() and other.exists()
 
 
+@pytest.mark.parametrize("name", ["talk.pdf", "notes.docx", "talk"])
+def test_only_slide_app_files_are_converted(tmp_path, monkeypatch, name):
+    monkeypatch.setattr(convert_module, "find_converters", lambda: ["PowerPoint"])
+    monkeypatch.setattr(convert_module, "_run", _fake_app(b"%PDF-1.4 converted"))
+    (tmp_path / name).write_bytes(b"x")
+    with pytest.raises(RefusedError, match="not a PowerPoint or Keynote file"):
+        convert(tmp_path / name)
+
+
 def test_no_converter_says_how_to_export(monkeypatch, tmp_path):
     monkeypatch.setattr(convert_module, "find_converters", lambda: [])
     deck = tmp_path / "talk.pptx"

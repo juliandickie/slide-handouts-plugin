@@ -13,6 +13,7 @@ from pathlib import Path
 from .detect import RefusedError
 
 MAC_APPS = {"PowerPoint": Path("/Applications/Microsoft PowerPoint.app"), "Keynote": Path("/Applications/Keynote.app")}
+SLIDE_FILES = (".pptx", ".pptm", ".ppsx", ".ppt", ".pps", ".key")
 TIMEOUT = 300
 OLD_TEMP = 24 * 3600
 EXPORT_YOURSELF = "export a PDF from your slide app instead, one slide per page, as the guide shows"
@@ -103,6 +104,8 @@ def convert(src: Path) -> tuple:
     src = Path(src).resolve()
     if not src.exists():
         raise RefusedError(f"{src.name} was not found.")
+    if src.suffix.lower() not in SLIDE_FILES:
+        raise RefusedError(f"{src.name} is not a PowerPoint or Keynote file, so it cannot be converted.")
     apps = find_converters()
     if src.suffix.lower() == ".key":
         apps = [a for a in apps if a == "Keynote"]
