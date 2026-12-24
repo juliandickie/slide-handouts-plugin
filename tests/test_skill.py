@@ -75,3 +75,9 @@ def test_skill_flags_are_on_the_commands_that_take_them():
 
 def test_skill_says_when_a_saved_layout_was_replaced():
     assert "If `replaced` is not null" in SKILL.read_text()
+
+
+def test_skill_gives_slow_commands_time():
+    # The first run downloads Python and PyMuPDF, and convert waits up to 5 minutes for the slide app.
+    # The Bash tool stops a command after 2 minutes unless it is given a longer timeout.
+    assert "timeout of 600000" in SKILL.read_text()

@@ -16,6 +16,8 @@ Run every command like this, with absolute paths for every file:
 uv run --directory "${CLAUDE_PLUGIN_ROOT}" --no-project --python 3.13 --with "pymupdf>=2.1,<3" python -I "${CLAUDE_PLUGIN_ROOT}/scripts/handouts.py" <subcommand> ...
 ```
 
+Give every command a Bash timeout of 600000 milliseconds (10 minutes). The first run downloads what the script needs, and `convert` can wait 5 minutes for the slide app. Before the first run, say that it can take a few minutes on a slow connection.
+
 Each command prints one JSON object. When `ok` is false, tell the person the `error` sentence as it is.
 
 The export guide is at https://github.com/juliandickie/slide-handouts-plugin/blob/main/guide/export-your-slides.md and the layout gallery is in the README at https://github.com/juliandickie/slide-handouts-plugin#gallery.
