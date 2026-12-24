@@ -61,6 +61,20 @@ def test_out_folder_gets_default_name(tmp_path):
     assert p == tmp_path / "elsewhere" / "talk_mine.pdf"
 
 
+@pytest.mark.parametrize("out, says", [
+    ("{tmp}/missing/", "There is no folder called missing"),
+    ("{tmp}/handout.docx", "must end in .pdf"),
+    ("handout.pdf", "full path"),
+])
+def test_an_out_path_that_would_surprise_is_refused(tmp_path, capsys, out, says):
+    # uv runs the script from the plugin's own folder, so a relative path would land there.
+    src = handout_pdf(tmp_path / "h.pdf")
+    before = sorted(tmp_path.iterdir())
+    code, payload = run(capsys, "build", src, *FULL, "--out", out.format(tmp=tmp_path))
+    assert code == 1 and says in payload["error"]
+    assert sorted(tmp_path.iterdir()) == before and not Path("handout.pdf").exists()
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="chmod does not lock a folder on Windows")
 def test_unwritable_folder_reports(tmp_path, capsys):
     src = handout_pdf(tmp_path / "h.pdf")

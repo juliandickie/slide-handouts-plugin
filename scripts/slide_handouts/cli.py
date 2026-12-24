@@ -49,7 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_layout_arguments(p)
     source_options(p)
     p.add_argument("--layout-name", help="a saved layout or gallery example; options given beside it win")
-    p.add_argument("--out", help="a file name, or an existing folder")
+    p.add_argument("--out", help="a full path to a new .pdf file, or to an existing folder")
     p = subs.add_parser("layouts", help="list, save or delete saved layouts")
     actions = p.add_subparsers(dest="action", required=True)
     actions.add_parser("list")
@@ -100,6 +100,20 @@ def output_path(source: Path, opts: LayoutOptions, layout_name: str | None, out:
     return _free(target)
 
 
+def _checked_out(text: str) -> Path:
+    """An existing folder, or a new .pdf file, given as a full path. Anything else is refused, never guessed at."""
+    out = Path(text)
+    if not out.is_absolute():
+        raise RefusedError(f"Give --out as a full path. '{text}' is not one.")
+    if out.is_dir():
+        return out
+    if text.endswith(("/", "\\")):
+        raise RefusedError(f"There is no folder called {out.name} in {out.parent}. Create it first, or name another place.")
+    if out.suffix.lower() != ".pdf":
+        raise RefusedError(f"--out must end in .pdf, or be a folder that exists. {out.name} is neither.")
+    return out
+
+
 def _typed(args: argparse.Namespace) -> list:
     argv = []
     for key in LAYOUT_KEYS:
@@ -131,7 +145,7 @@ def cmd_build(args) -> dict:
     opts = resolve(typed, args.layout_name, layouts.STORE)
     name = None if typed else args.layout_name  # with options typed beside it, it is no longer that layout
     origin = Path(args.deck) if args.deck else src
-    out = output_path(origin, opts, name, Path(args.out) if args.out else None)
+    out = output_path(origin, opts, name, _checked_out(args.out) if args.out else None)
     if not os.access(out.parent, os.W_OK):
         raise RefusedError(f"Could not write to {out.parent}. Name another place with --out.")
     det = _detect(args, src)
