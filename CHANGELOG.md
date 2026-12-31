@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Says that a PDF is damaged, whether it is refused or repaired. A half-downloaded deck used to give blank slides without a warning.
+- Says that a missing file was not found, and refuses to convert a file that is not a PowerPoint or Keynote file.
+- Shortens very long names, turns long dashes in a source name into hyphens, and refuses an `--out` path that would write somewhere surprising.
+- Never replaces an image in `preview`, and explains a folder that it cannot write to.
+- Removes a handout that fails its own check.
+- Says so when saving a layout replaces one with the same name, and does not name a handout after a saved layout whose options were changed.
+- Gives the first run and conversions longer than the 2-minute default.
+- Finds PowerPoint or Keynote in the home Applications folder too.
+- Reads `show="false"` as a hidden slide too.
+- Keeps error lines from the PDF library out of the JSON output.
+- Quits PowerPoint after a conversion on Windows, unless it was already open. Not run on Windows yet.
+
 ## 0.1.0 - 2026-11-10
 
 First release.
