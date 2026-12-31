@@ -13,6 +13,7 @@ from pathlib import Path
 from .detect import RefusedError
 
 MAC_APPS = {"PowerPoint": Path("/Applications/Microsoft PowerPoint.app"), "Keynote": Path("/Applications/Keynote.app")}
+SLIDE_FILES = (".pptx", ".pptm", ".ppsx", ".ppt", ".pps", ".key")
 TIMEOUT = 300
 OLD_TEMP = 24 * 3600
 EXPORT_YOURSELF = "export a PDF from your slide app instead, one slide per page, as the guide shows"
@@ -46,16 +47,23 @@ end run""",
 end run""",
 }
 WINDOWS_SCRIPT = """param([string]$Src, [string]$Out)
+$ErrorActionPreference = "Stop"
+$wasRunning = [bool](Get-Process POWERPNT -ErrorAction SilentlyContinue)
 $app = New-Object -ComObject PowerPoint.Application
-$deck = $app.Presentations.Open($Src, $true, $false, $false)
-$deck.SaveAs($Out, 32)
-$deck.Close()
+try {
+	$deck = $app.Presentations.Open($Src, $true, $false, $false)
+	$deck.SaveAs($Out, 32)
+	$deck.Close()
+} finally {
+	if (-not $wasRunning) { $app.Quit() }
+}
 """
 
 
 def find_converters() -> list:
     if sys.platform == "darwin":
-        return [name for name, path in MAC_APPS.items() if path.exists()]
+        return [name for name, path in MAC_APPS.items()
+                if path.exists() or (Path.home() / "Applications" / path.name).exists()]
     if sys.platform == "win32":
         import winreg
         try:
@@ -93,7 +101,7 @@ def _landing(src: Path) -> Path:
     """A name beside the deck that cannot be an existing file. Sandboxed PowerPoint and Keynote can write
     where the deck already is, but not to the system temp folder."""
     while True:
-        path = src.with_name(f"{src.stem} (slide-handouts conversion {secrets.token_hex(3)}).pdf")
+        path = src.with_name(f"{src.stem[:50]} (slide-handouts conversion {secrets.token_hex(3)}).pdf")
         if not path.exists():
             return path
 
@@ -103,6 +111,8 @@ def convert(src: Path) -> tuple:
     src = Path(src).resolve()
     if not src.exists():
         raise RefusedError(f"{src.name} was not found.")
+    if src.suffix.lower() not in SLIDE_FILES:
+        raise RefusedError(f"{src.name} is not a PowerPoint or Keynote file, so it cannot be converted.")
     apps = find_converters()
     if src.suffix.lower() == ".key":
         apps = [a for a in apps if a == "Keynote"]

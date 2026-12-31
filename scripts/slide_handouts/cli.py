@@ -5,6 +5,7 @@ import os
 import re
 import sys
 import traceback
+import unicodedata
 from pathlib import Path
 
 from . import layouts
@@ -14,8 +15,9 @@ from .detect import RefusedError, detect, open_pdf, shape_name
 from .geometry import LayoutOptions, describe
 from .layouts import LayoutError, add_layout_arguments, list_layouts, resolve, save_layout, delete_layout
 from .preview import render_pages
-from .render import build_handout
+from .render import build_handout, free_path
 
+DASHES = f"[/\\\\{chr(0x2013)}{chr(0x2014)}]"  # slashes and long dashes become hyphens in a name
 LAYOUT_KEYS = ("paper", "orientation", "per_page", "notes", "style", "spacing", "size")
 
 
@@ -47,7 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_layout_arguments(p)
     source_options(p)
     p.add_argument("--layout-name", help="a saved layout or gallery example; options given beside it win")
-    p.add_argument("--out", help="a file name, or an existing folder")
+    p.add_argument("--out", help="a full path to a new .pdf file, or to an existing folder")
     p = subs.add_parser("layouts", help="list, save or delete saved layouts")
     actions = p.add_subparsers(dest="action", required=True)
     actions.add_parser("list")
@@ -68,33 +70,46 @@ def build_parser() -> argparse.ArgumentParser:
 
 def safe_name(text: str) -> str:
     """Letters, digits, spaces, hyphens, underscores, parentheses, full stops and commas only."""
-    text = text.replace("&", " and ").replace("/", "-").replace("\\", "-")
+    text = unicodedata.normalize("NFKC", text)  # a ligature becomes its letters, an accent joins its letter
+    text = re.sub(DASHES, "-", text.replace("&", " and "))
     text = "".join(c for c in text if c.isalnum() or c in " -_().,")
     return re.sub(r" +", " ", text).strip(" .")
 
 
-def _free(path: Path) -> Path:
-    candidate, n = path, 2
-    while candidate.exists():
-        candidate = path.with_name(f"{path.stem}_v{n}{path.suffix}")
-        n += 1
-    return candidate
+def _fit(text: str, limit: int) -> str:
+    """The start of a name that takes at most this many bytes. Most disks allow 255 for a whole file name."""
+    return text.encode()[:limit].decode(errors="ignore").rstrip(" .")
 
 
 def output_path(source: Path, opts: LayoutOptions, layout_name: str | None, out: Path | None) -> Path:
     stem = safe_name(Path(source).stem) or "slides"
-    if layout_name:
-        name = f"{stem}_{safe_name(layout_name)}.pdf"
+    if layout := safe_name(layout_name or ""):
+        tail = _fit(layout, 100)
     else:
         size = opts.size if isinstance(opts.size, str) else f"{opts.size:.0f}mm"
-        name = f"{stem}_{opts.per_page}-per-page_{opts.orientation}_{opts.style}-{opts.notes}_{size}.pdf"
+        tail = f"{opts.per_page}-per-page_{opts.orientation}_{opts.style}-{opts.notes}_{size}"
+    name = f"{_fit(stem, 230 - len(tail.encode()))}_{tail}.pdf"  # leaves room for _v2 here and -page-12.png in preview
     if out is None:
         target = Path(source).parent / name
     elif Path(out).is_dir():
         target = Path(out) / name
     else:
         target = Path(out)
-    return _free(target)
+    return free_path(target)
+
+
+def _checked_out(text: str) -> Path:
+    """An existing folder, or a new .pdf file, given as a full path. Anything else is refused, never guessed at."""
+    out = Path(text)
+    if not out.is_absolute():
+        raise RefusedError(f"Give --out as a full path. '{text}' is not one.")
+    if out.is_dir():
+        return out
+    if text.endswith(("/", "\\")):
+        raise RefusedError(f"There is no folder called {out.name} in {out.parent}. Create it first, or name another place.")
+    if out.suffix.lower() != ".pdf":
+        raise RefusedError(f"--out must end in .pdf, or be a folder that exists. {out.name} is neither.")
+    return out
 
 
 def _typed(args: argparse.Namespace) -> list:
@@ -107,7 +122,16 @@ def _typed(args: argparse.Namespace) -> list:
 
 
 def _detect(args, src: Path):
-    det = detect(open_pdf(src), args.order, args.one_per_page)
+    doc = open_pdf(src)
+    try:
+        det = detect(doc, args.order, args.one_per_page)
+    except RefusedError:
+        if doc.is_repaired:  # the cut is the reason, not the odd pages it left behind
+            raise RefusedError(f"{src.name} is damaged, perhaps because a download or copy stopped early. Export or copy it again.") from None
+        raise
+    if doc.is_repaired:
+        det.notes.append(f"{src.name} is damaged and was repaired as it was opened, so some slides may be blank or wrong. "
+                         "Check every page, or export it again.")
     return apply_deck(det, Path(args.deck)) if args.deck else det
 
 
@@ -124,13 +148,15 @@ def cmd_convert(args) -> dict:
 
 def cmd_build(args) -> dict:
     src = Path(args.src)
-    opts = resolve(_typed(args), args.layout_name, layouts.STORE)
+    typed = _typed(args)
+    opts = resolve(typed, args.layout_name, layouts.STORE)
+    name = None if typed else args.layout_name  # with options typed beside it, it is no longer that layout
     origin = Path(args.deck) if args.deck else src
-    out = output_path(origin, opts, args.layout_name, Path(args.out) if args.out else None)
+    out = output_path(origin, opts, name, _checked_out(args.out) if args.out else None)
     if not os.access(out.parent, os.W_OK):
         raise RefusedError(f"Could not write to {out.parent}. Name another place with --out.")
     det = _detect(args, src)
-    result = build_handout(open_pdf(src), det, opts, out, f"{origin.stem} - Slides and Notes")
+    result = build_handout(open_pdf(src), det, opts, out, f"{safe_name(origin.stem) or 'Slides'} - Slides and Notes")
     return {"file": str(out), "pages": result.pages, "slide_width_mm": round(result.slide_width_mm, 1),
             "layout": describe(opts), "warnings": result.warnings, "low_res_slides": result.low_res, "notes": det.notes}
 
@@ -139,8 +165,8 @@ def cmd_layouts(args) -> dict:
     if args.action == "list":
         return list_layouts(layouts.STORE)
     if args.action == "save":
-        save_layout(args.name, _typed(args), args.usual, layouts.STORE)
-        return {"saved": args.name, "usual": args.usual}
+        replaced = save_layout(args.name, _typed(args), args.usual, layouts.STORE)
+        return {"saved": args.name, "usual": args.usual, "replaced": replaced}
     delete_layout(args.name, layouts.STORE)
     return {"deleted": args.name}
 

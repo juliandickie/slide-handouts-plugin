@@ -33,7 +33,7 @@ def read_hidden(pptx: Path) -> list | None:
             for sid in slide_list.findall(f"{P}sldId"):
                 target = targets[sid.get(f"{R}id")]
                 part = target.lstrip("/") if target.startswith("/") else posixpath.normpath(posixpath.join("ppt", target))
-                hidden.append(ET.fromstring(_read(z, part)).get("show") == "0")
+                hidden.append(ET.fromstring(_read(z, part)).get("show") in ("0", "false"))
             return hidden
     except (zipfile.BadZipFile, KeyError, ET.ParseError, OSError, ValueError, TypeError):
         return None

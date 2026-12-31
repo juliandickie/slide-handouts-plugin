@@ -35,6 +35,8 @@ class Detection:
 
 def open_pdf(path: Path) -> pymupdf.Document:
     name = Path(path).name
+    if not Path(path).exists():
+        raise RefusedError(f"{name} was not found.")
     try:
         doc = pymupdf.open(str(path), filetype="pdf")
     except Exception:

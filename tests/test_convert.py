@@ -48,6 +48,25 @@ def test_sweep_removes_only_old_folders(tmp_path, monkeypatch):
     assert not old.exists() and new.exists() and other.exists()
 
 
+@pytest.mark.parametrize("name", ["talk.pdf", "notes.docx", "talk"])
+def test_only_slide_app_files_are_converted(tmp_path, monkeypatch, name):
+    monkeypatch.setattr(convert_module, "find_converters", lambda: ["PowerPoint"])
+    monkeypatch.setattr(convert_module, "_run", _fake_app(b"%PDF-1.4 converted"))
+    (tmp_path / name).write_bytes(b"x")
+    with pytest.raises(RefusedError, match="not a PowerPoint or Keynote file"):
+        convert(tmp_path / name)
+
+
+def test_finds_an_app_in_the_home_applications_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(convert_module.sys, "platform", "darwin")
+    monkeypatch.setattr(convert_module, "MAC_APPS", {"PowerPoint": tmp_path / "none" / "Microsoft PowerPoint.app",
+                                                     "Keynote": tmp_path / "none" / "Keynote.app"})
+    monkeypatch.setattr(convert_module.Path, "home", lambda: tmp_path)
+    assert find_converters() == []
+    (tmp_path / "Applications" / "Keynote.app").mkdir(parents=True)
+    assert find_converters() == ["Keynote"]
+
+
 def test_no_converter_says_how_to_export(monkeypatch, tmp_path):
     monkeypatch.setattr(convert_module, "find_converters", lambda: [])
     deck = tmp_path / "talk.pptx"
@@ -79,6 +98,15 @@ def test_windows_script_goes_in_the_private_work_folder(tmp_path, monkeypatch):
     assert script.parent == work and not any(p.suffix == ".ps1" for p in decks.iterdir())
 
 
+def test_windows_script_quits_only_a_powerpoint_it_started():
+    # PowerPoint runs as one process, so Quit would also close the decks a person has open.
+    lines = [line.strip() for line in convert_module.WINDOWS_SCRIPT.splitlines()]
+    seen = next(i for i, line in enumerate(lines) if line.startswith("$wasRunning = "))
+    started = next(i for i, line in enumerate(lines) if "New-Object -ComObject PowerPoint.Application" in line)
+    assert seen < started and [line for line in lines if "Quit()" in line] == ["if (-not $wasRunning) { $app.Quit() }"]
+    assert lines.index("} finally {") < lines.index("if (-not $wasRunning) { $app.Quit() }")
+
+
 def _fake_app(writes: bytes | None, timeout: bool = False):
     def run(app, src, landing, work):
         if writes is not None:
@@ -99,6 +127,15 @@ def test_saved_beside_the_deck_then_moved_away(tmp_path, monkeypatch):
     assert pdf.read_bytes() == b"%PDF-1.4 converted" and pdf.parent != tmp_path and pdf.name == "talk.pdf"
     assert sorted(p.name for p in tmp_path.iterdir()) == ["talk.pdf", "talk.pptx"]
     assert (tmp_path / "talk.pdf").read_bytes() == b"keep me"
+
+
+def test_a_very_long_deck_name_converts(tmp_path, monkeypatch):
+    monkeypatch.setattr(convert_module, "find_converters", lambda: ["PowerPoint"])
+    monkeypatch.setattr(convert_module, "_run", _fake_app(b"%PDF-1.4 converted"))
+    deck = tmp_path / ("a" * 245 + ".pptx")
+    deck.write_bytes(b"x")
+    pdf, _ = convert(deck)
+    assert pdf.read_bytes() == b"%PDF-1.4 converted" and [p.name for p in tmp_path.iterdir()] == [deck.name]
 
 
 def test_a_timeout_leaves_nothing_beside_the_deck(tmp_path, monkeypatch):

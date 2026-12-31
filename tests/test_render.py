@@ -65,6 +65,13 @@ def test_layout_self_check_failure_stops_before_writing(tmp_path, monkeypatch):
     assert not (tmp_path / "out.pdf").exists()
 
 
+def test_a_handout_that_fails_its_check_is_not_left_behind(tmp_path, monkeypatch):
+    monkeypatch.setattr(render, "verify_output", lambda *a: ["it has 2 pages instead of 3"])
+    with pytest.raises(RuntimeError, match="failed its check, so it was removed: it has 2 pages"):
+        build(tmp_path)
+    assert not (tmp_path / "out.pdf").exists()
+
+
 def test_verify_output_names_a_missing_label(tmp_path):
     _, out = build(tmp_path)
     assert any("99" in p for p in verify_output(out, list(range(1, 8)) + [99], 3, box=False))

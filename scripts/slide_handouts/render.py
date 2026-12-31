@@ -26,6 +26,15 @@ class BuildResult:
     low_res: list
 
 
+def free_path(path: Path) -> Path:
+    """This path, or the first _v2, _v3 and so on that no file has yet."""
+    candidate, n = path, 2
+    while candidate.exists():
+        candidate = path.with_name(f"{path.stem}_v{n}{path.suffix}")
+        n += 1
+    return candidate
+
+
 def _label(page: pymupdf.Page, slide: pymupdf.Rect, number: int) -> None:
     text = f"Slide {number}"
     width = pymupdf.get_text_length(text, fontname="helv", fontsize=7.5)
@@ -124,7 +133,8 @@ def build_handout(src: pymupdf.Document, det: Detection, opts: LayoutOptions, ou
     doc.close()
     problems = verify_output(Path(out), labels, opts.per_page, box)
     if problems:
-        raise RuntimeError(f"The finished handout {Path(out).name} failed its check: " + "; ".join(problems))
+        Path(out).unlink()  # this run wrote it, and a wrong handout must not sit beside the slides under a normal name
+        raise RuntimeError(f"The finished handout {Path(out).name} failed its check, so it was removed: " + "; ".join(problems))
     return BuildResult(pages, layout.slide_width_mm, layout.warnings, low_res)
 
 

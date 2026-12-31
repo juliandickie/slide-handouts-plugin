@@ -16,6 +16,8 @@ Run every command like this, with absolute paths for every file:
 uv run --directory "${CLAUDE_PLUGIN_ROOT}" --no-project --python 3.13 --with "pymupdf>=2.1,<3" python -I "${CLAUDE_PLUGIN_ROOT}/scripts/handouts.py" <subcommand> ...
 ```
 
+Give every command a Bash timeout of 600000 milliseconds (10 minutes). The first run downloads what the script needs, and `convert` can wait 5 minutes for the slide app. Before the first run, say that it can take a few minutes on a slow connection.
+
 Each command prints one JSON object. When `ok` is false, tell the person the `error` sentence as it is.
 
 The export guide is at https://github.com/juliandickie/slide-handouts-plugin/blob/main/guide/export-your-slides.md and the layout gallery is in the README at https://github.com/juliandickie/slide-handouts-plugin#gallery.
@@ -51,6 +53,7 @@ The export guide is at https://github.com/juliandickie/slide-handouts-plugin/blo
 6. Build each handout with `handouts.py" build <pdf> <options> [--deck <file>] [--layout-name NAME] [--out PATH]`. Leave out `--out` unless the person names a folder or a file name. The script then names the file safely beside the source and never replaces a file. The build checks its own output and stops loudly on a failure. Then run `handouts.py" preview <handout> --pages 1,last` and look at both images before you report.
 7. Report each file as a link, with its page count, slide width and the `layout` sentence. Pass on every warning and note. For each slide in `low_res_slides`, say its photos may print soft, and that a fresh export from the original deck may be sharper.
 8. If the layout was new, ask once whether to save it, under what name, and whether to make it the usual. Save it with `handouts.py" layouts save NAME <options> [--usual]`.
+   - If `replaced` is not null, the name was already in use. Say that the new layout took its place, and offer to save the old options, which `replaced` holds, under another name.
    - A gallery example cannot be saved under its own name. To make a gallery example the usual, ask for a name of their own, then save the example's options under that name with `--usual`. `handouts.py" layouts list` shows each example's options.
 
 ## Plain words to options
