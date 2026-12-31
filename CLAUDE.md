@@ -75,7 +75,7 @@ It rebuilds every image in `assets/examples/` from a made-up 12-slide deck. Open
 1. Bump the version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` together.
 2. Add the version and its date to `CHANGELOG.md`.
 3. Rebuild the gallery and look at every image.
-4. Run the whole test suite.
+4. Run the whole test suite. Before the release after 0.1.0, also convert one deck on a Windows PC with PowerPoint closed, and once with it open. The tests only read the text of the Windows script.
 5. Tag the release as `vX.Y.Z`.
 6. Update the plugin's entry in the `outfit` and `ai-loadout` catalogues in lockstep: the same entry, in the same position, with each README table matching its `marketplace.json`. The entry sits after `short-io`, the last of Julian's own plugins. Run `claude plugin validate .` in each catalogue before committing.
 
